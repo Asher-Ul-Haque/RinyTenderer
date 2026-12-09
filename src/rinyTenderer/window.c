@@ -1,6 +1,7 @@
 #include "justLibrary.h"
 #include "rinyTenderer/_structs.h"
 #include <rinyTenderer/window.h>
+#include <stdint.h>
 #include <unistd.h>
 
 static bool        enable  = false;
@@ -309,6 +310,21 @@ JUST_API bool terminalIsMouseButtonDown(MouseButton BUTTON)
   JUST_ASSERT_DEBUG(BUTTON < MOUSE_BUTTON_COUNT);
 
   return justBitsetGet(&ctx.mouseButtons, BUTTON);
+}
+
+JUST_API TerminalSize terminalGetSize(void)
+{
+  return ctx.size;
+}
+
+JUST_API uint16_t terminalGetWidth(void)
+{
+  return ctx.size.x;
+}
+
+JUST_API uint16_t terminalGetHeight(void)
+{
+  return ctx.size.y;
 }
 
 JUST_API int terminalGetScrollDelta(void)

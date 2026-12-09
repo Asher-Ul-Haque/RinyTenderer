@@ -7,6 +7,7 @@ INCLUDE_DIR   := include
 SRC_DIR       := src
 TEST_DIR      := tests
 BIN_DIR       := bin/$(MODE)
+COPY_DIR      :=
 BUILD_DIR     := .build/$(MODE)
 
 # - - - Compiler & Flags - - -
@@ -20,11 +21,13 @@ LDFLAGS       := -L$(BIN_DIR) -Wl,-rpath=$(abspath $(BIN_DIR)) -lm
 
 ifeq ($(MODE),debug)
   CFLAGS   := $(COMMON_FLAGS) $(DEBUG_FLAGS)
+  COPY_DIR := ../../bin/debug/plugins
   CPPFLAGS += -DDEBUG
   $(info Build mode: DEBUG)
   $(info Flags : $(CFLAGS) $(CPPFLAGS))
 else ifeq ($(MODE),release)
   CFLAGS   := $(COMMON_FLAGS) $(RELEASE_FLAGS)
+  COPY_DIR := ../../bin/release/plugins
   $(info Build mode: RELEASE)
   $(info Flags : $(CFLAGS) $(CPPFLAGS))
 else
@@ -59,11 +62,16 @@ HEADER_DEPS := $(ALL_OBJS:.o=.d)
 
 # - - - Targets - - -
 
-.PHONY: all tests runTests clean remake
+.PHONY: all tests runTests clean remake copy
 
-all: $(RENDER_LIB) $(MAIN_BINS) tests
+all: $(RENDER_LIB) $(MAIN_BINS) tests copy
 
 tests: $(RENDER_LIB) $(TEST_BINS)
+
+copy: $(RENDER_LIB)
+	@mkdir -p $(COPY_DIR)
+	@cp $(RENDER_LIB) $(COPY_DIR)/
+	@echo "Copied $(RENDER_LIB) to $(COPY_DIR)/"
 
 runTests: tests
 	@for test_exec in $(TEST_BINS); do \
