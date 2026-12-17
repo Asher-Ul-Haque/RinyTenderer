@@ -4,14 +4,12 @@
 */
 #pragma once
 #include <rinyTenderer/window.h>
+#include <rinyTenderer/renderer/color.h>
 #include <cglm/types-struct.h>
 #include <justLibrary.h>
 
 /// @brief : The riny tenderer malloc tag
 #define RINY_TENDERER_TAG "RINY_TENDERER"
-
-/// @brief : Transparent color
-#define TERMINAL_COLOR_TRANSPARENT 0xFF
 
 /// @brief : A frame can store at max 5 lights
 #define MAX_FRAME_LIGHTS 5

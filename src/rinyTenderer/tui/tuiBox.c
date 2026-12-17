@@ -156,3 +156,19 @@ JUST_API void tuiDrawBox(TerminalFrame* FRAME, const TuiBox BOX_DESC)
       TERMINAL_COLOR_TRANSPARENT);
   }
 }
+
+JUST_API void tuiDrawRect(TerminalFrame* FRAME, TuiRect RECT_DESC)
+{
+  JUST_ASSERT_DEBUG(FRAME != NULL);
+
+  if (RECT_DESC.topLeft.x >= RECT_DESC.bottomRight.x) return;
+  if (RECT_DESC.topLeft.y >= RECT_DESC.bottomRight.y) return;
+
+  for (uint16_t i = RECT_DESC.topLeft.x; i < RECT_DESC.bottomRight.x; ++i)
+  {
+    for (uint16_t j = RECT_DESC.topLeft.y; j < RECT_DESC.bottomRight.y; ++j)
+    {
+      frameSetPixel(FRAME, (FramePos){.x = i, .y = j}, RECT_DESC.fillColor);
+    }
+  }
+}

@@ -31,6 +31,14 @@ typedef struct tuiBox
   TuiBoxType      boxType;      ///< The border type of the box
 } TuiBox;
 
+/// @brief : A rectangle
+typedef struct tuiRect
+{
+  FramePos      topLeft;      ///< The top left corner of the rect
+  FramePos      bottomRight;  ///< The bottom right corner of the rect 
+  TerminalColor fillColor;    ///< Fill color of the rect
+} TuiRect;
+
 /// @brief ; Representation of all the info needed for a tui text
 typedef struct tuiText
 {
