@@ -202,7 +202,7 @@ JUST_API void frameTriangle(
       if (x1 > x2)
       {
         minX = x2; minZ = z2; minR = r2; minG = g2; minB = b2; minA = a2;
-        maxX = x1; maxZ = z1; maxR = r1; maxG = g1; maxB = b1; maxA = b1;
+        maxX = x1; maxZ = z1; maxR = r1; maxG = g1; maxB = b1; maxA = a1;
       }
       else
       {
@@ -228,6 +228,254 @@ JUST_API void frameTriangle(
 
         FramePos pos = { .x = x, .y = y, .z = (uint16_t)currentZ };
         TerminalColor tc = terminalColorFromRGBA((uint8_t)currR, (uint8_t)currG, (uint8_t)currB, (uint8_t)currA);
+        frameSetPixel(FRAME, pos, tc);
+      }
+    }
+  }
+}
+
+static inline int lerpInt(int a, int b, int num, int den)
+{
+  return (den > 0) ? (a + ((b - a) * num) / den) : a;
+}
+
+static inline float lerpFloat(float a, float b, float t)
+{
+  return a + (b - a) * t;
+}
+
+static inline uint8_t mulChannel8(uint8_t a, uint8_t b)
+{
+  return (uint8_t)(((uint32_t)a * (uint32_t)b + 127u) / 255u);
+}
+
+JUST_API void frameTriangleTextured(
+  TerminalFrame*        FRAME,
+  FramePos              POINT_A,
+  FramePos              POINT_B,
+  FramePos              POINT_C,
+  RGBAcolor             COLORS[3],
+  vec2s                 UV_A,
+  vec2s                 UV_B,
+  vec2s                 UV_C,
+  const TerminalImage*  TEXTURE)
+{
+
+  if (FRAME == NULL || TEXTURE == NULL || TEXTURE->pixels == NULL ||
+      TEXTURE->width == 0 || TEXTURE->height == 0)
+  {
+    return;
+  }
+
+  int ax = (int)POINT_A.x, ay = (int)POINT_A.y, az = (int)POINT_A.z;
+  int bx = (int)POINT_B.x, by = (int)POINT_B.y, bz = (int)POINT_B.z;
+  int cx = (int)POINT_C.x, cy = (int)POINT_C.y, cz = (int)POINT_C.z;
+
+  RGBAcolor c0 = COLORS[0], c1 = COLORS[1], c2 = COLORS[2];
+  vec2s uv0 = UV_A, uv1 = UV_B, uv2 = UV_C;
+
+  // - - - Sort vertices by Y (ay <= by <= cy) and keep colors + UVs synchronized
+  if (ay > by)
+  {
+    int t = ax; ax = bx; bx = t; t = ay; ay = by; by = t; t = az; az = bz; bz = t;
+    RGBAcolor ct = c0; c0 = c1; c1 = ct;
+    vec2s uvt = uv0; uv0 = uv1; uv1 = uvt;
+  }
+  if (ay > cy)
+  {
+    int t = ax; ax = cx; cx = t; t = ay; ay = cy; cy = t; t = az; az = cz; cz = t;
+    RGBAcolor ct = c0; c0 = c2; c2 = ct;
+    vec2s uvt = uv0; uv0 = uv2; uv2 = uvt;
+  }
+  if (by > cy)
+  {
+    int t = bx; bx = cx; cx = t; t = by; by = cy; cy = t; t = bz; bz = cz; cz = t;
+    RGBAcolor ct = c1; c1 = c2; c2 = ct;
+    vec2s uvt = uv1; uv1 = uv2; uv2 = uvt;
+  }
+
+  int height = cy - ay;
+  if (height == 0) return;
+
+  int maxX = (int)FRAME->size.x - 1;
+  int maxY = (int)FRAME->size.y * 2 - 1;
+
+  // - - - Bottom half (ay to by)
+  if (ay != by)
+  {
+    int segH = by - ay;
+    for (int y = ay; y <= by; ++y)
+    {
+      if (y < 0 || y > maxY) continue;
+
+      int numLong  = y - ay;
+      int numShort = y - ay;
+
+      int x1 = lerpInt(ax, cx, numLong, height);
+      int z1 = lerpInt(az, cz, numLong, height);
+      int r1 = lerpInt(c0.r, c2.r, numLong, height);
+      int g1 = lerpInt(c0.g, c2.g, numLong, height);
+      int b1 = lerpInt(c0.b, c2.b, numLong, height);
+      int a1 = lerpInt(c0.a, c2.a, numLong, height);
+      float u1 = lerpFloat(uv0.raw[0], uv2.raw[0], (float)numLong / (float)height);
+      float v1 = lerpFloat(uv0.raw[1], uv2.raw[1], (float)numLong / (float)height);
+
+      int x2 = lerpInt(ax, bx, numShort, segH);
+      int z2 = lerpInt(az, bz, numShort, segH);
+      int r2 = lerpInt(c0.r, c1.r, numShort, segH);
+      int g2 = lerpInt(c0.g, c1.g, numShort, segH);
+      int b2 = lerpInt(c0.b, c1.b, numShort, segH);
+      int a2 = lerpInt(c0.a, c1.a, numShort, segH);
+      float u2 = lerpFloat(uv0.raw[0], uv1.raw[0], (float)numShort / (float)segH);
+      float v2 = lerpFloat(uv0.raw[1], uv1.raw[1], (float)numShort / (float)segH);
+
+      int minX, maxSpanX, minZ, maxZ;
+      int minR, maxR, minG, maxG, minB, maxB, minA, maxA;
+      float minU, maxU, minV, maxV;
+
+      if (x1 > x2)
+      {
+        minX = x2; minZ = z2; minR = r2; minG = g2; minB = b2; minA = a2; minU = u2; minV = v2;
+        maxSpanX = x1; maxZ = z1; maxR = r1; maxG = g1; maxB = b1; maxA = a1; maxU = u1; maxV = v1;
+      }
+      else
+      {
+        minX = x1; minZ = z1; minR = r1; minG = g1; minB = b1; minA = a1; minU = u1; minV = v1;
+        maxSpanX = x2; maxZ = z2; maxR = r2; maxG = g2; maxB = b2; maxA = a2; maxU = u2; maxV = v2;
+      }
+
+      int spanW = maxSpanX - minX;
+      for (int x = minX; x <= maxSpanX; ++x)
+      {
+        if (x < 0 || x > maxX) continue;
+
+        int numX = x - minX;
+        float tX = (spanW > 0) ? (float)numX / (float)spanW : 0.0f;
+
+        int z = lerpInt(minZ, maxZ, numX, spanW);
+        int r = lerpInt(minR, maxR, numX, spanW);
+        int g = lerpInt(minG, maxG, numX, spanW);
+        int b = lerpInt(minB, maxB, numX, spanW);
+        int a = lerpInt(minA, maxA, numX, spanW);
+
+        float u = lerpFloat(minU, maxU, tX);
+        float v = lerpFloat(minV, maxV, tX);
+
+        // Wrap UVs for repeating/atlas tiles, then nearest-sample
+        u = u - floorf(u);
+        v = v - floorf(v);
+        if (u < 0.0f) u += 1.0f;
+        if (v < 0.0f) v += 1.0f;
+
+        uint32_t tx = (uint32_t)(u * (float)TEXTURE->width);
+        uint32_t ty = (uint32_t)(v * (float)TEXTURE->height);
+        if (tx >= TEXTURE->width)  tx = TEXTURE->width - 1;
+        if (ty >= TEXTURE->height) ty = TEXTURE->height - 1;
+
+        RGBAcolor texel = TEXTURE->pixels[(size_t)ty * (size_t)TEXTURE->width + (size_t)tx];
+        RGBAcolor finalPx = {
+          .r = mulChannel8(texel.r, (uint8_t)r),
+          .g = mulChannel8(texel.g, (uint8_t)g),
+          .b = mulChannel8(texel.b, (uint8_t)b),
+          .a = mulChannel8(texel.a, (uint8_t)a)
+        };
+
+        if (finalPx.a < 128) continue;
+
+        TerminalColor tc = terminalColorFromRGBA(finalPx.r, finalPx.g, finalPx.b, finalPx.a);
+        if (tc == TERMINAL_COLOR_TRANSPARENT) continue;
+
+        FramePos pos = { .x = (float)x, .y = (float)y, .z = (float)(uint16_t)z };
+        frameSetPixel(FRAME, pos, tc);
+      }
+    }
+  }
+
+  // - - - Top half (by + 1 to cy)
+  if (by != cy)
+  {
+    int segH = cy - by;
+    for (int y = by + 1; y <= cy; ++y)
+    {
+      if (y < 0 || y > maxY) continue;
+
+      int numLong  = y - ay;
+      int numShort = y - by;
+
+      int x1 = lerpInt(ax, cx, numLong, height);
+      int z1 = lerpInt(az, cz, numLong, height);
+      int r1 = lerpInt(c0.r, c2.r, numLong, height);
+      int g1 = lerpInt(c0.g, c2.g, numLong, height);
+      int b1 = lerpInt(c0.b, c2.b, numLong, height);
+      int a1 = lerpInt(c0.a, c2.a, numLong, height);
+      float u1 = lerpFloat(uv0.raw[0], uv2.raw[0], (float)numLong / (float)height);
+      float v1 = lerpFloat(uv0.raw[1], uv2.raw[1], (float)numLong / (float)height);
+
+      int x2 = lerpInt(bx, cx, numShort, segH);
+      int z2 = lerpInt(bz, cz, numShort, segH);
+      int r2 = lerpInt(c1.r, c2.r, numShort, segH);
+      int g2 = lerpInt(c1.g, c2.g, numShort, segH);
+      int b2 = lerpInt(c1.b, c2.b, numShort, segH);
+      int a2 = lerpInt(c1.a, c2.a, numShort, segH);
+      float u2 = lerpFloat(uv1.raw[0], uv2.raw[0], (float)numShort / (float)segH);
+      float v2 = lerpFloat(uv1.raw[1], uv2.raw[1], (float)numShort / (float)segH);
+
+      int minX, maxSpanX, minZ, maxZ;
+      int minR, maxR, minG, maxG, minB, maxB, minA, maxA;
+      float minU, maxU, minV, maxV;
+
+      if (x1 > x2)
+      {
+        minX = x2; minZ = z2; minR = r2; minG = g2; minB = b2; minA = a2; minU = u2; minV = v2;
+        maxSpanX = x1; maxZ = z1; maxR = r1; maxG = g1; maxB = b1; maxA = a1; maxU = u1; maxV = v1;
+      }
+      else
+      {
+        minX = x1; minZ = z1; minR = r1; minG = g1; minB = b1; minA = a1; minU = u1; minV = v1;
+        maxSpanX = x2; maxZ = z2; maxR = r2; maxG = g2; maxB = b2; maxA = a2; maxU = u2; maxV = v2;
+      }
+
+      int spanW = maxSpanX - minX;
+      for (int x = minX; x <= maxSpanX; ++x)
+      {
+        if (x < 0 || x > maxX) continue;
+
+        int numX = x - minX;
+        float tX = (spanW > 0) ? (float)numX / (float)spanW : 0.0f;
+
+        int z = lerpInt(minZ, maxZ, numX, spanW);
+        int r = lerpInt(minR, maxR, numX, spanW);
+        int g = lerpInt(minG, maxG, numX, spanW);
+        int b = lerpInt(minB, maxB, numX, spanW);
+        int a = lerpInt(minA, maxA, numX, spanW);
+
+        float u = lerpFloat(minU, maxU, tX);
+        float v = lerpFloat(minV, maxV, tX);
+
+        u = u - floorf(u);
+        v = v - floorf(v);
+        if (u < 0.0f) u += 1.0f;
+        if (v < 0.0f) v += 1.0f;
+
+        uint32_t tx = (uint32_t)(u * (float)TEXTURE->width);
+        uint32_t ty = (uint32_t)(v * (float)TEXTURE->height);
+        if (tx >= TEXTURE->width)  tx = TEXTURE->width - 1;
+        if (ty >= TEXTURE->height) ty = TEXTURE->height - 1;
+
+        RGBAcolor texel = TEXTURE->pixels[(size_t)ty * (size_t)TEXTURE->width + (size_t)tx];
+        RGBAcolor finalPx = {
+          .r = mulChannel8(texel.r, (uint8_t)r),
+          .g = mulChannel8(texel.g, (uint8_t)g),
+          .b = mulChannel8(texel.b, (uint8_t)b),
+          .a = mulChannel8(texel.a, (uint8_t)a)
+        };
+
+        if (finalPx.a < 128) continue;
+
+        TerminalColor tc = terminalColorFromRGBA(finalPx.r, finalPx.g, finalPx.b, finalPx.a);
+        if (tc == TERMINAL_COLOR_TRANSPARENT) continue;
+
+        FramePos pos = { .x = (float)x, .y = (float)y, .z = (float)(uint16_t)z };
         frameSetPixel(FRAME, pos, tc);
       }
     }

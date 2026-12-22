@@ -1,61 +1,107 @@
-#include <rinyTenderer/renderer/color.h>
+#include "justLibrary.h"
+#include "rinyTenderer/_structs.h"
+#include "rinyTenderer/renderer/primitiveGeometry.h"
+#include "rinyTenderer/renderer/mesh.h"
+#include "rinyTenderer/renderer/camera.h"
 #include "rinyTenderer/tui/tui.h"
 #include <rinyTenderer/window.h>
 #include <rinyTenderer/renderer/frame.h>
 #include <rinyTenderer/renderer/image.h>
+#include <rinyTenderer/renderer/color.h>
+#include <cglm/struct.h>
 #include <math.h>
 #include <time.h>
 
-static void computeFittedImageCellBounds(const TerminalFrame* frame,
-                                         const TerminalImage* img,
-                                         float x0, float y0, float x1, float y1,
-                                         bool preserveAspect,
-                                         int* outCellX0, int* outCellY0,
-                                         int* outCellX1, int* outCellY1)
+static void buildGrassBlockMesh(TerminalMesh* mesh, const TerminalImage* atlas)
 {
-    float rectW = x1 - x0;
-    float rectH = y1 - y0;
+    meshCreate(mesh, 24, 12);
+    mesh->texture = atlas;
 
-    if (preserveAspect && img != NULL && img->width > 0 && img->height > 0)
+    float padU = (atlas && atlas->width  > 0) ? (0.5f / (float)atlas->width)  : 0.0f;
+    float padV = (atlas && atlas->height > 0) ? (0.5f / (float)atlas->height) : 0.0f;
+
+    RGBAcolor white = { 255, 255, 255, 255 };
+
+    typedef struct {
+        vec3s p[4];
+        vec3s n;
+        float u0, v0, u1, v1;
+    } FaceSpec;
+
+    const float s = 1.0f;
+
+    float sideU0 = 0.0f + padU, sideU1 = 0.5f - padU;
+    float sideV0 = 0.5f + padV, sideV1 = 1.0f - padV;
+
+    float botU0  = 0.5f + padU, botU1  = 1.0f - padU;
+    float botV0  = 0.5f + padV, botV1  = 1.0f - padV;
+
+    float topU0  = 0.0f + padU, topU1  = 0.5f - padU;
+    float topV0  = 0.0f + padV, topV1  = 0.5f - padV;
+
+    FaceSpec faces[6] = {
+        {
+            .p  = { {{ -s, -s,  s }}, {{  s, -s,  s }}, {{  s,  s,  s }}, {{ -s,  s,  s }} },
+            .n  = {{ 0.0f,  0.0f,  1.0f }},
+            .u0 = sideU0, .v0 = sideV0, .u1 = sideU1, .v1 = sideV1
+        },
+        {
+            .p  = { {{  s, -s, -s }}, {{ -s, -s, -s }}, {{ -s,  s, -s }}, {{  s,  s, -s }} },
+            .n  = {{ 0.0f,  0.0f, -1.0f }},
+            .u0 = sideU0, .v0 = sideV0, .u1 = sideU1, .v1 = sideV1
+        },
+        {
+            .p  = { {{  s, -s,  s }}, {{  s, -s, -s }}, {{  s,  s, -s }}, {{  s,  s,  s }} },
+            .n  = {{ 1.0f,  0.0f,  0.0f }},
+            .u0 = sideU0, .v0 = sideV0, .u1 = sideU1, .v1 = sideV1
+        },
+        {
+            .p  = { {{ -s, -s, -s }}, {{ -s, -s,  s }}, {{ -s,  s,  s }}, {{ -s,  s, -s }} },
+            .n  = {{ -1.0f, 0.0f,  0.0f }},
+            .u0 = sideU0, .v0 = sideV0, .u1 = sideU1, .v1 = sideV1
+        },
+        {
+            .p  = { {{ -s,  s,  s }}, {{  s,  s,  s }}, {{  s,  s, -s }}, {{ -s,  s, -s }} },
+            .n  = {{ 0.0f,  1.0f,  0.0f }},
+            .u0 = topU0,  .v0 = topV0,  .u1 = topU1,  .v1 = topV1
+        },
+        {
+            .p  = { {{ -s, -s, -s }}, {{  s, -s, -s }}, {{  s, -s,  s }}, {{ -s, -s,  s }} },
+            .n  = {{ 0.0f, -1.0f, 0.0f }},
+            .u0 = botU0,  .v0 = botV0,  .u1 = botU1,  .v1 = botV1
+        }
+    };
+
+    vec2s faceUVs[4];
+    for (int f = 0; f < 6; ++f)
     {
-        float imgAspect  = (float)img->width / (float)img->height;
-        float rectAspect = rectW / rectH;
+        uint16_t base = (uint16_t)(f * 4);
+        const FaceSpec* fs = &faces[f];
 
-        if (rectAspect > imgAspect)
-        {
-            float fittedW = rectH * imgAspect;
-            x0 += (rectW - fittedW) * 0.5f;
-            rectW = fittedW;
-            x1 = x0 + rectW;
-        }
-        else if (rectAspect < imgAspect)
-        {
-            float fittedH = rectW / imgAspect;
-            y0 += (rectH - fittedH) * 0.5f;
-            rectH = fittedH;
-            y1 = y0 + rectH;
-        }
+        faceUVs[0] = (vec2s){{ fs->u0, fs->v1 }};
+        faceUVs[1] = (vec2s){{ fs->u0, fs->v0 }};
+        faceUVs[2] = (vec2s){{ fs->u1, fs->v0 }};
+        faceUVs[3] = (vec2s){{ fs->u1, fs->v1 }};
+    if (f < 4)
+    {
+        vec2s rot[4] = { faceUVs[3], faceUVs[0], faceUVs[1], faceUVs[2] };
+        faceUVs[0] = rot[0];
+        faceUVs[1] = rot[1];
+        faceUVs[2] = rot[2];
+        faceUVs[3] = rot[3];
     }
+        for (int v = 0; v < 4; ++v)
+        {
+            mesh->vertices[base + v].position = fs->p[v];
+            mesh->vertices[base + v].normal   = fs->n;
+            mesh->vertices[base + v].color    = white;
+            mesh->vertices[base + v].uv       = faceUVs[v];
+        }
 
-    int maxCellX = (int)frame->size.x;
-    int maxCellY = (int)frame->size.y;
-    int maxSubY  = maxCellY * 2;
-
-    int startX = (int)floorf(x0);
-    int endX   = (int)ceilf(x1);
-    int startY = (int)floorf(y0) / 2;
-    int endY   = (int)ceilf(y1) / 2;
-
-    if (startX < 0) startX = 0;
-    if (startY < 0) startY = 0;
-    if (endX > maxCellX) endX = maxCellX;
-    if (endY > maxCellY) endY = maxCellY;
-
-    (void)maxSubY;
-    *outCellX0 = startX;
-    *outCellY0 = startY;
-    *outCellX1 = endX;
-    *outCellY1 = endY;
+        uint16_t tBase = (uint16_t)(f * 2);
+        mesh->triangles[tBase + 0] = (TerminalTriangle){{ base + 0, base + 1, base + 2 }};
+        mesh->triangles[tBase + 1] = (TerminalTriangle){{ base + 0, base + 2, base + 3 }};
+    }
 }
 
 int main(void)
@@ -65,122 +111,66 @@ int main(void)
     TerminalFrame mainFrame;
     frameCreateRelative(&mainFrame,
                         (TerminalPosRel){ .x = 0.00f, .y = 0.00f },
-                        (TerminalSizeRel){ .x = 0.9f, .y = 0.9f });
+                        (TerminalSizeRel){ .x = 0.95f, .y = 0.95f });
 
-    TerminalImage previewImg = { 0 };
-    bool hasImage = justFileExists("image.png") &&
-                    terminalLoadImageFromFile(&previewImg, "image.png");
+    mainFrame.ambientColor          = (RGBAcolor){ 255, 255, 255, 255 };
+    mainFrame.ambientIntensity      = 1.0f;
+    mainFrame.directionalLightCount = 0;
+    mainFrame.pointLightCount       = 0;
 
-    TerminalColor clearColor = terminalColorFromRGBA(50, 30, 30, 255);
+    mainFrame.camera.position  = (vec3s){{ 0.0f, 2.2f, 9.5f }};
+    mainFrame.camera.target    = (vec3s){{ 0.0f, 0.0f, 0.0f }};
+    mainFrame.camera.up        = (vec3s){{ 0.0f, 1.0f, 0.0f }};
+    mainFrame.camera.fov       = 55.0f;
+    mainFrame.camera.nearPlane = 0.1f;
+    mainFrame.camera.farPlane  = 100.0f;
+    uint16_t termW = terminalGetWidth();
+    uint16_t termH = terminalGetHeight();
 
-    if (hasImage && previewImg.pixels != NULL)
-    {
-        int lowAlpha = 0;
-        int mappedToClear = 0;
-        int mappedToTransparent = 0;
-        int totalPx = previewImg.width * previewImg.height;
+    float frameW = (mainFrame.size.x > 0.0f) ? mainFrame.size.x : (float)termW;
+    float frameH = (mainFrame.size.y > 0.0f) ? (mainFrame.size.y * 2.0f) : ((float)termH * 2.0f);
 
-        for (int i = 0; i < totalPx; ++i)
-        {
-            RGBAcolor px = previewImg.pixels[i];
-            if (px.a < 255) lowAlpha++;
-            TerminalColor c = terminalColorFromRGBA(px.r, px.g, px.b, px.a);
-            if (c == clearColor) mappedToClear++;
-            if (c == TERMINAL_COLOR_TRANSPARENT) mappedToTransparent++;
-        }
+    // Terminal character cells are ~2:1 tall-to-wide, so pixel-equivalent width is ~0.5x cell width.
+    const float cellWidthToHeight = 1.0f;
+    float pixelW = frameW * cellWidthToHeight;
+    float pixelH = frameH;
 
-        JUST_LOG_WARNING("[IMG_SRC] %dx%d lowAlpha=%d mappedToClear=%d mappedToTransparent=%d",
-                         previewImg.width, previewImg.height, lowAlpha,
-                         mappedToClear, mappedToTransparent);
-    }
+    mainFrame.camera.aspectRatio = (pixelH > 0.0f) ? (pixelW / pixelH) : 1.0f;
+
+    TerminalImage grassAtlas = { 0 };
+    bool hasAtlas = justFileExists("grass_block.png") &&
+                    terminalLoadImageFromFile(&grassAtlas, "grass_block.png");
+    JUST_LOG_TRACE("Has atlas : %s", hasAtlas ? " true" : " false");
+
+    TerminalMesh grassCube = { 0 };
+    buildGrassBlockMesh(&grassCube, hasAtlas ? &grassAtlas : NULL);
+    grassCube.transform.scale = (vec3s){{ 1.8f, 1.8f, 1.8f }};
 
     struct timespec frameDelay = { .tv_sec = 0, .tv_nsec = 16666666L };
-
-    const float reqX0 = 2.0f, reqY0 = 2.0f, reqX1 = 114.0f, reqY1 = 68.0f;
-    bool loggedFittedPixels = false;
-
+    float yaw = 0.5f;
+    bool wireframe = false;
     bool running = true;
+
     while (running)
     {
         terminalPollInput();
-        if (terminalIsKeyDown(KEY_Q))
-        {
-            running = false;
-        }
+        if (terminalIsKeyDown(KEY_Q)) running = false;
 
-        frameClear(&mainFrame, clearColor);
+        bool aDown = terminalIsKeyDown(KEY_A);
+        if (aDown) wireframe = !wireframe;
 
-        if (hasImage)
-        {
-            tuiDrawImage(&mainFrame, (TuiImage){
-                .topLeft        = { .x = reqX0, .y = reqY0, .z = 2.0f },
-                .bottomRight    = { .x = reqX1, .y = reqY1, .z = 2.0f },
-                .image          = &previewImg,
-                .tint           = { 255, 255, 255, 255 },
-                .preserveAspect = true
-            });
-        }
+        yaw += 0.02f;
+        grassCube.transform.rotation = (vec3s){{ 0.45f, yaw, 0.2f }};
 
-        if (hasImage && !loggedFittedPixels)
-        {
-            int fx0 = 0, fy0 = 0, fx1 = 0, fy1 = 0;
-            computeFittedImageCellBounds(&mainFrame, &previewImg,
-                                           reqX0, reqY0, reqX1, reqY1, true,
-                                           &fx0, &fy0, &fx1, &fy1);
-
-            int w = (int)mainFrame.size.x;
-            int clearHits = 0;
-            int transparentHits = 0;
-            int untouchedSubRows = 0;
-
-            for (int y = fy0; y < fy1; ++y)
-            {
-                for (int x = fx0; x < fx1; ++x)
-                {
-                    size_t idx = (size_t)y * (size_t)w + (size_t)x;
-                    uint16_t d0 = mainFrame.depthBuffer[(size_t)(y * 2) * (size_t)w + (size_t)x];
-                    uint16_t d1 = mainFrame.depthBuffer[(size_t)(y * 2 + 1) * (size_t)w + (size_t)x];
-
-                    if (d0 == UINT16_MAX || d1 == UINT16_MAX)
-                    {
-                        untouchedSubRows++;
-                    }
-
-                    TerminalColor fg = mainFrame.backFg[idx];
-                    TerminalColor bg = mainFrame.backBg[idx];
-
-                    if (fg == TERMINAL_COLOR_TRANSPARENT || bg == TERMINAL_COLOR_TRANSPARENT)
-                    {
-                        transparentHits++;
-                    }
-
-                    if (fg == clearColor || bg == clearColor)
-                    {
-                        if (clearHits < 40)
-                        {
-                            JUST_LOG_WARNING("[IMG_FIT_BLUE] x=%d y=%d fg=%d bg=%d char='%s' d0=%u d1=%u",
-                                             x, y, (int)fg, (int)bg,
-                                             &mainFrame.backChars[idx * CELL_SIZE_CHARS],
-                                             (unsigned)d0, (unsigned)d1);
-                        }
-                        clearHits++;
-                    }
-                }
-            }
-
-            JUST_LOG_WARNING("[IMG_FIT] box=[%d..%d, %d..%d) clearHits=%d transHits=%d untouchedSubRows=%d",
-                             fx0, fx1, fy0, fy1, clearHits, transparentHits, untouchedSubRows);
-            loggedFittedPixels = true;
-        }
-
+        frameClear(&mainFrame, 0);
+        frameDrawMesh(&mainFrame, &grassCube, wireframe, SHADING_UNLIT);
         frameRender(&mainFrame);
+
         nanosleep(&frameDelay, NULL);
     }
 
-    if (hasImage)
-    {
-        terminalUnloadImage(&previewImg);
-    }
+    meshDestroy(&grassCube);
+    if (hasAtlas) terminalUnloadImage(&grassAtlas);
     frameDestroy(&mainFrame);
     terminalShutdown();
     return 0;

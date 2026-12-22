@@ -77,7 +77,7 @@ JUST_API bool terminalLoadImageFromFile(TerminalImage* IMAGE, const char* FILE_P
 
   if (!copyStbiToTerminalImage(IMAGE, raw, width, height))
   {
-    JUST_LOG_WARNING("[IMAGE] : Failed to load image from file: %s, FILE_PATH");
+    JUST_LOG_WARNING("[IMAGE] : Failed to load image from file: %s", FILE_PATH);
     return false;
   }
 

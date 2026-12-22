@@ -71,6 +71,7 @@ JUST_LOCAL static inline mat4s mesh3DGetModelMatrix(const TerminalMesh* MESH)
 typedef struct projectedVertex
 {
   FramePos  pos;
+  float     invW;
   bool      visible;
 } ProjectedVertex;
 
@@ -99,16 +100,10 @@ static void projectMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, const ma
     }
 
     // - - - Perspective division -> NDC coords
-    float ndcX = clipPos4.x / clipPos4.w;
-    float ndcY = clipPos4.y / clipPos4.w;
-    float ndcZ = clipPos4.z / clipPos4.w;
-
-    // - - - Frustrum check
-    if (ndcX < -1.0f || ndcX > 1.0f || ndcY < -1.0f || ndcY > 1.0f || ndcZ < -1.0f || ndcZ > 1.0f)
-    {
-      PROJECTED_VERTICES[i].visible = false;
-      continue;
-    }
+    float invW = 1.0f / clipPos4.w;
+    float ndcX = clipPos4.x * invW;
+    float ndcY = clipPos4.y * invW;
+    float ndcZ = clipPos4.z * invW;
 
     // - - - viewport mapping to frame pixel grid (Fixed: multiplied by FRAME->size.y * 2.0f)
     float screenX = (ndcX + 1.0f) * 0.5f * (float) FRAME->size.x;
@@ -116,12 +111,17 @@ static void projectMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, const ma
 
     // - - - Map normalized depth to uint16_t depth range
     float     normalizedZ = (ndcZ + 1.0f) * 0.5f;
-    uint16_t  depth16     = normalizedZ * 65535.0f;
+    uint16_t  depth16     = (uint16_t)(normalizedZ * 65535.0f);
 
     PROJECTED_VERTICES[i].pos.x    = screenX;
     PROJECTED_VERTICES[i].pos.y    = screenY;
     PROJECTED_VERTICES[i].pos.z    = depth16;
-    PROJECTED_VERTICES[i].visible  = true;
+    PROJECTED_VERTICES[i].invW     = invW;
+
+    // - - - Frustrum check (kept for solid triangles; wireframe still draws edge-clipped vertices)
+    PROJECTED_VERTICES[i].visible  = !(ndcX < -1.0f || ndcX > 1.0f ||
+                                       ndcY < -1.0f || ndcY > 1.0f ||
+                                       ndcZ < -1.0f || ndcZ > 1.0f);
   }
 }
 
@@ -353,21 +353,24 @@ JUST_API void frameDrawMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, bool
     if (i1 >= MESH->vertexCount) continue;
     if (i2 >= MESH->vertexCount) continue;
 
-    // - - - Draw triangle if all 3 vertices are visible within the frustum
-    if (!projected[i0].visible) continue;
-    if (!projected[i1].visible) continue; 
-    if (!projected[i2].visible) continue;
+    if (!WIREFRAME)
+    {
+      // - - - Draw triangle if all 3 vertices are visible within the frustum
+      if (!projected[i0].visible) continue;
+      if (!projected[i1].visible) continue; 
+      if (!projected[i2].visible) continue;
 
-    // - - - Backface culling
-    int x0 = projected[i0].pos.x;
-    int y0 = projected[i0].pos.y;
-    int x1 = projected[i1].pos.x;
-    int y1 = projected[i1].pos.y;
-    int x2 = projected[i2].pos.x;
-    int y2 = projected[i2].pos.y;
+      // - - - Backface culling
+      int x0 = projected[i0].pos.x;
+      int y0 = projected[i0].pos.y;
+      int x1 = projected[i1].pos.x;
+      int y1 = projected[i1].pos.y;
+      int x2 = projected[i2].pos.x;
+      int y2 = projected[i2].pos.y;
 
-    int32_t crossProduct = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
-    if (crossProduct > 0) continue;
+      int32_t crossProduct = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+      if (crossProduct > 0) continue;
+    }
 
     RGBAcolor colors[3];
     switch (SHADING)
@@ -383,6 +386,15 @@ JUST_API void frameDrawMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, bool
       frameLine(FRAME, projected[i0].pos, projected[i1].pos, colors[0], colors[1]);
       frameLine(FRAME, projected[i1].pos, projected[i2].pos, colors[1], colors[2]);
       frameLine(FRAME, projected[i2].pos, projected[i0].pos, colors[2], colors[0]);
+    }
+    else if (MESH->texture != NULL)
+    {
+      frameTriangleTextured(
+        FRAME,
+        projected[i0].pos, projected[i1].pos, projected[i2].pos,
+        colors,
+        MESH->vertices[i0].uv, MESH->vertices[i1].uv, MESH->vertices[i2].uv,
+        MESH->texture);
     }
     else
     {

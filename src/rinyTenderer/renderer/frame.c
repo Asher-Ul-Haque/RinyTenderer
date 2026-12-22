@@ -82,7 +82,7 @@ JUST_API void frameCreateAbsolute(TerminalFrame* FRAME, TerminalPos POSITION, Te
   JUST_ASSERT_DEBUG(FRAME->backFg       != NULL);
   JUST_ASSERT_DEBUG(FRAME->frontFg      != NULL);
   JUST_ASSERT_DEBUG(FRAME->backBg       != NULL);
-  JUST_ASSERT_DEBUG(FRAME->frontFg      != NULL);
+  JUST_ASSERT_DEBUG(FRAME->frontBg      != NULL);
   JUST_ASSERT_DEBUG(FRAME->depthBuffer  != NULL);
 
   // - - - refill
@@ -187,6 +187,15 @@ JUST_API void frameResize(TerminalFrame* FRAME)
       newPos.y  == FRAME->position.y)
   { return; }
 
+  // - - - Free previous buffers before reallocating to avoid leaks
+  JUST_FREE(FRAME->backChars);
+  JUST_FREE(FRAME->frontChars);
+  JUST_FREE(FRAME->backFg);
+  JUST_FREE(FRAME->frontFg);
+  JUST_FREE(FRAME->backBg);
+  JUST_FREE(FRAME->frontBg);
+  JUST_FREE(FRAME->depthBuffer);
+
   // - - - assign new size and pos
   FRAME->size     = (TerminalSize)
     {
@@ -213,7 +222,7 @@ JUST_API void frameResize(TerminalFrame* FRAME)
   JUST_ASSERT_DEBUG(FRAME->backFg       != NULL);
   JUST_ASSERT_DEBUG(FRAME->frontFg      != NULL);
   JUST_ASSERT_DEBUG(FRAME->backBg       != NULL);
-  JUST_ASSERT_DEBUG(FRAME->frontFg      != NULL);
+  JUST_ASSERT_DEBUG(FRAME->frontBg      != NULL);
   JUST_ASSERT_DEBUG(FRAME->depthBuffer  != NULL);
 
   // - - - refill
