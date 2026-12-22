@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <rinyTenderer/_structs.h>
 
-static inline TerminalLight lightCreateDirectional(FramePos DIRECTION, RGBcolor COLOR, float INTENSITY)
+static inline TerminalLight lightCreateDirectional(FramePos DIRECTION, RGBAcolor COLOR, float INTENSITY)
 {
   return (TerminalLight)
     {
@@ -16,7 +16,7 @@ static inline TerminalLight lightCreateDirectional(FramePos DIRECTION, RGBcolor 
     };
 }
 
-static inline TerminalLight lightCreatePoint(FramePos POSITION, RGBcolor COLOR, float INTENSITY)
+static inline TerminalLight lightCreatePoint(FramePos POSITION, RGBAcolor COLOR, float INTENSITY)
 {
   return (TerminalLight)
     {

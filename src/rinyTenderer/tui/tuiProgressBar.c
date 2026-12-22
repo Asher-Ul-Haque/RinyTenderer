@@ -1,8 +1,6 @@
 #include <rinyTenderer/renderer/frame.h>
 #include <rinyTenderer/tui/tui.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
+#include <rinyTenderer/renderer/color.h>
 
 JUST_API void tuiDrawProgressBar(TerminalFrame* FRAME, TuiProgressBar PROG_BAR_DESC)
 {
@@ -17,9 +15,9 @@ JUST_API void tuiDrawProgressBar(TerminalFrame* FRAME, TuiProgressBar PROG_BAR_D
 
   bool isHorizontal = (PROG_BAR_DESC.orientation == TUI_HORIZONTAL);
 
-  // Snap Y to the nearest even sub-pixel cell row boundary
-  int cellY = (int)PROG_BAR_DESC.position.y / 2;
-  float startY = (float)(cellY * 2);
+  // - - - Snap Y to the nearest even sub-pixel cell row boundary
+  int   cellY   = (int)PROG_BAR_DESC.position.y / 2;
+  float startY  = (float)(cellY * 2);
 
   // - - - Draw bar segments using full cell characters (always wide/solid)
   for (uint16_t i = 0; i < length; ++i)
@@ -31,7 +29,8 @@ JUST_API void tuiDrawProgressBar(TerminalFrame* FRAME, TuiProgressBar PROG_BAR_D
         .y = startY + (isHorizontal ? 0.0f : (float)(length - 1 - i) * 2.0f),
         .z = PROG_BAR_DESC.position.z
       };
-    // Draw solid cell block
+
+    // - - - Draw solid cell block
     frameSetChar(FRAME, cellPos, " ", col, col);
   }
 
@@ -80,7 +79,7 @@ JUST_API void tuiDrawProgressBar(TerminalFrame* FRAME, TuiProgressBar PROG_BAR_D
   }
 }
 
-JUST_API void tuiSlider(TerminalFrame* FRAME, const TuiSlider DESC)
+JUST_API void tuiDrawSlider(TerminalFrame* FRAME, const TuiSlider DESC)
 {
   JUST_ASSERT_DEBUG(FRAME != NULL);
   JUST_ASSERT_DEBUG(DESC.value != NULL);

@@ -79,8 +79,8 @@ JUST_API void terminalInit(void)
   terminalInputInit();
   terminalUpdateSize();
 
-  size_t mb_1 = 1024 * 1024;
-  justMemorySetLimit(mb_1, RINY_TENDERER_TAG);
+  size_t mb_10 = 1024 * 1024 * 10;
+  justMemorySetLimit(mb_10, RINY_TENDERER_TAG);
   JUST_ASSERT_MESSAGE((tcgetattr(STDIN_FILENO, &ctx.origTermios) != -1), "[TERMINAL] : Failed to save original state");
   JUST_ASSERT_DEBUG(terminalEnableRawMode());
   terminalHideCursor();

@@ -125,3 +125,14 @@ typedef struct tuiSlider
   TerminalColor  accentColor;  ///< Border and text color
   bool           showValue;    ///< Whether to display the value and label
 } TuiSlider;
+
+/// @brief: Images in your terminal
+typedef struct tuiImage
+{
+  FramePos              topLeft;        ///< TOp Left position
+  FramePos              bottomRight;    ///< Bottom right position
+  const TerminalImage*  image;          ///< POinter to an initialized image
+  RGBAcolor             tint;           ///< Tint for images (255, 255, 255, 255) for no tint
+  bool                  preserveAspect; ///< whether to preserve aspect ratio
+} TuiImage;
+

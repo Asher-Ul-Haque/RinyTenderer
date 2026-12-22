@@ -4,9 +4,9 @@
 */
 #pragma once
 #include <rinyTenderer/window.h>
-#include <rinyTenderer/renderer/color.h>
 #include <cglm/types-struct.h>
 #include <justLibrary.h>
+#include <stdint.h>
 
 /// @brief : The riny tenderer malloc tag
 #define RINY_TENDERER_TAG "RINY_TENDERER"
@@ -39,18 +39,19 @@ typedef uint8_t TerminalLightIndex;
 typedef uint8_t TerminalColor;
 
 /// @brief : Standard RGB 3 byte color
-typedef struct rgbColor
+typedef struct rgbaColor
 {
   uint8_t r;  ///< Red
   uint8_t g;  ///< Green
   uint8_t b;  ///< Blue
-} RGBcolor;
+  uint8_t a;  ///< Alpha              
+} RGBAcolor;
 
 /// @brief : Directional and Point lights 
 typedef struct terminalLight3D
 {
-  RGBcolor color;     ///< The color the light emits
-  float    intensity; ///< The intensity of this light
+  RGBAcolor color;     ///< The color the light emits
+  float     intensity; ///< The intensity of this light
 
   union
   {
@@ -59,12 +60,21 @@ typedef struct terminalLight3D
   };
 } TerminalLight;
 
+/// @brief : An image
+typedef struct terminalImage
+{
+  RGBAcolor* pixels; ///< - - - width * height, row-major, top-to-bottom
+  uint16_t   width;  ///< How wide 
+  uint16_t   height; ///< How high
+} TerminalImage;
+
 /// @brief : The vertex of a triangle in a mesh
 typedef struct terminalVertex3D
 {
-  FramePos position;  ///< 3D coordinates in model space (x, y, z)
-  FrameDir normal;    ///< Where is the normal                     
-  RGBcolor color;     ///< Base color or vertex attribute
+  FramePos  position;  ///< 3D coordinates in model space (x, y, z)
+  FrameDir  normal;    ///< Where is the normal                     
+  RGBAcolor color;     ///< Base color/tint or vertex attribute
+  vec2s     uv;        ///< Top-Left to match TerminalImage row-major top-to-bottom
 } TerminalVertex;
 
 /// @brief : A triangle is 3 indices to vertices
@@ -94,13 +104,14 @@ typedef enum terminalShadingMode
 /// @brief : A mesh is just vertices, colors and triangles and a singular transform
 typedef struct terminalMesh3D
 {
-  TerminalVertex*   vertices;       ///< All the vertices
-  size_t            vertexCount;    ///< How many vertices
+  TerminalVertex*       vertices;       ///< All the vertices
+  size_t                vertexCount;    ///< How many vertices
 
-  TerminalTriangle* triangles;      ///< All the triangles
-  size_t            triangleCount;  ///< How many triangles
+  TerminalTriangle*     triangles;      ///< All the triangles
+  size_t                triangleCount;  ///< How many triangles
 
-  Transform3D       transform;      ///< How to transform this mesh
+  const TerminalImage*  texture;        ///< Optional single texture for the whole mesh (NULL = vertex color)
+  Transform3D           transform;      ///< How to transform this mesh
 } TerminalMesh;
 
 /// @brief : A perspective camera
@@ -139,10 +150,11 @@ typedef struct terminalFrame
   TerminalCamera  camera; ///< The camera                                         
 
   /// - - - Lights
-  RGBcolor        ambientColor;                           ///< Global ambient color
+  RGBAcolor       ambientColor;                           ///< Global ambient color
   float           ambientIntensity;                       ///< Global ambient intensity multiplier
   TerminalLight   directionalLights[MAX_FRAME_LIGHTS];    ///< Fixed array of light sources
   TerminalLight   pointLights[MAX_FRAME_LIGHTS];          ///< Fixed array of light sources                                                                 
   uint8_t         directionalLightCount;                  ///< How many lights
   uint8_t         pointLightCount;                        ///< How many point lights                                                                        
 } TerminalFrame;
+

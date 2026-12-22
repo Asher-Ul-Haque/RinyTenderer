@@ -71,9 +71,9 @@ JUST_API void frameClear(TerminalFrame* FRAME, TerminalColor PIXEL_TEMPLATE);
  * @param DEPTH : Depth value for depth testing
  */
 JUST_API void frameSetPixel(
-    TerminalFrame*  FRAME, 
-    FramePos        POSITION, 
-    TerminalColor   COLOR);
+  TerminalFrame*  FRAME, 
+  FramePos        POSITION, 
+  TerminalColor   COLOR);
 
 /**
  * @brief : Sets a specific character/text cell in the frame with foreground, background, and depth testing
@@ -84,8 +84,8 @@ JUST_API void frameSetPixel(
  * @param BG_COLOR : Background cell color
  */
 JUST_API void frameSetChar(
-    TerminalFrame*  FRAME, 
-    FramePos        POSITION, 
-    const char*     CHAR, 
-    TerminalColor   FG_COLOR, 
-    TerminalColor   BG_COLOR);
+  TerminalFrame*  FRAME, 
+  FramePos        POSITION, 
+  const char*     CHAR, 
+  TerminalColor   FG_COLOR, 
+  TerminalColor   BG_COLOR);

@@ -1,5 +1,6 @@
-#include "justLibrary.h"
-#include "rinyTenderer/_structs.h"
+#include <justLibrary.h>
+#include <rinyTenderer/renderer/color.h>
+#include <rinyTenderer/_structs.h>
 #include <rinyTenderer/tui/tui.h>
 #include <rinyTenderer/renderer/frame.h>
 #include <stdint.h>

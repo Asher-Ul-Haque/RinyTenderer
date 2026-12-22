@@ -1,7 +1,8 @@
 #include <rinyTenderer/tui/tui.h>
+#include <rinyTenderer/renderer/color.h>
 #include <rinyTenderer/renderer/frame.h>
 
-JUST_API bool tuiButton(TerminalFrame* FRAME, const TuiButton BUTTON_DESC)
+JUST_API bool tuiDrawButton(TerminalFrame* FRAME, const TuiButton BUTTON_DESC)
 {
   JUST_ASSERT_DEBUG(FRAME != NULL);
   JUST_ASSERT_DEBUG(BUTTON_DESC.text != NULL);
@@ -37,7 +38,7 @@ JUST_API bool tuiButton(TerminalFrame* FRAME, const TuiButton BUTTON_DESC)
     }
   }
 
- // - - - Fill every cell touched by the button, including border cells.
+  // - - - Fill every cell touched by the button, including border cells.
   int startCellX = (int)BUTTON_DESC.topLeft.x;
   int endCellX   = (int)BUTTON_DESC.bottomRight.x;
   int startCellY = (int)BUTTON_DESC.topLeft.y / 2;
@@ -68,7 +69,7 @@ JUST_API bool tuiButton(TerminalFrame* FRAME, const TuiButton BUTTON_DESC)
       });
 
   // - - - Calculate available text width and clamp maxLen
-  float   boxWidth         = BUTTON_DESC.bottomRight.x - BUTTON_DESC.topLeft.x;
+  float   boxWidth          = BUTTON_DESC.bottomRight.x - BUTTON_DESC.topLeft.x;
   size_t  availableWidth    = (boxWidth >= 4.0f) ? (size_t)(boxWidth - 4.0f) : 0;
 
   // - - - Draw centered text label inside the button box (snapped to even sub-pixel row)

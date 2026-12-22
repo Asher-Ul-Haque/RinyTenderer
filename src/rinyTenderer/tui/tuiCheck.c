@@ -1,15 +1,13 @@
 #include <rinyTenderer/renderer/frame.h>
 #include <rinyTenderer/tui/tui.h>
-
+#include <rinyTenderer/renderer/color.h>
+#include <rinyTenderer/renderer/frame.h>
+#include <rinyTenderer/tui/tui.h>
 #include <rinyTenderer/renderer/frame.h>
 #include <rinyTenderer/tui/tui.h>
 #include <string.h>
 
-#include <rinyTenderer/renderer/frame.h>
-#include <rinyTenderer/tui/tui.h>
-#include <string.h>
-
-JUST_API bool tuiCheckbox(TerminalFrame* FRAME, const TuiCheckbox DESC)
+JUST_API bool tuiDrawCheckbox(TerminalFrame* FRAME, const TuiCheckbox DESC)
 {
   JUST_ASSERT_DEBUG(FRAME != NULL);
   JUST_ASSERT_DEBUG(DESC.label != NULL);
@@ -18,7 +16,7 @@ JUST_API bool tuiCheckbox(TerminalFrame* FRAME, const TuiCheckbox DESC)
   size_t labelLen = strlen(DESC.label);
 
   // - - - Align topLeft.y with frameSetChar's internal cell row calculation
-  int cellY = (int)DESC.position.y / 2;
+  int      cellY   = (int)DESC.position.y / 2;
   FramePos topLeft = 
     {
       .x = DESC.position.x,

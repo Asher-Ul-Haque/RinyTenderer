@@ -1,4 +1,6 @@
 #pragma once
+#include <justLibrary.h>
+#include <rinyTenderer/_structs.h>
 
 #define TERMINAL_COLOR_BLACK         16
 #define TERMINAL_COLOR_WHITE         231
@@ -63,3 +65,22 @@
 #define TERMINAL_COLOR_ORCHID        176
 #define TERMINAL_COLOR_PLUM          182
 #define TERMINAL_COLOR_TRANSPARENT   0xFF
+
+
+// - - - Color and light
+/**
+ * @brief : Converts a char and rgb color to terminal color space 
+ * @param R : Red
+ * @param G : Green
+ * @param B : Blue
+ * @param A : Alpha
+ */
+JUST_API TerminalColor terminalColorFromRGBA(uint8_t R, uint8_t G, uint8_t B, uint8_t A);
+
+/**
+ * @brief : Converts a char and rgb color to terminal color space 
+ * @param R : Red
+ * @param G : Green
+ * @param B : Blue
+ */
+JUST_API TerminalColor terminalColorFromRGB(uint8_t R, uint8_t G, uint8_t B);

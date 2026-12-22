@@ -1,10 +1,9 @@
-#include "cglm/struct/mat4.h"
-#include "cglm/struct/mat3.h"
-#include "cglm/types-struct.h"
-#include "justLibrary.h"
-#include "rinyTenderer/_structs.h"
-#include "rinyTenderer/renderer/camera.h"
-#include "rinyTenderer/renderer/frame.h"
+#include <cglm/struct/mat4.h>
+#include <cglm/struct/mat3.h>
+#include <cglm/types-struct.h>
+#include <justLibrary.h>
+#include <rinyTenderer/_structs.h>
+#include <rinyTenderer/renderer/camera.h>
 #include <rinyTenderer/renderer/primitiveGeometry.h>
 #include <rinyTenderer/renderer/mesh.h>
 #include <stdint.h>
@@ -126,7 +125,7 @@ static void projectMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, const ma
   }
 }
 
-static void flatShadeMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, mat4s* MODEL_MATRIX, TerminalTriangle* TRIANGLE, RGBcolor* COLORS)
+static void flatShadeMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, mat4s* MODEL_MATRIX, TerminalTriangle* TRIANGLE, RGBAcolor* COLORS)
 {
   int i0 = TRIANGLE->indices[0];
   int i1 = TRIANGLE->indices[1];
@@ -153,13 +152,14 @@ static void flatShadeMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, mat4s*
   }};
 
   
-  RGBcolor v0 = MESH->vertices[i0].color;
-  RGBcolor v1 = MESH->vertices[i1].color;
-  RGBcolor v2 = MESH->vertices[i2].color;
+  RGBAcolor v0 = MESH->vertices[i0].color;
+  RGBAcolor v1 = MESH->vertices[i1].color;
+  RGBAcolor v2 = MESH->vertices[i2].color;
 
   int baseR = (v0.r + v1.r + v2.r) / 3;
   int baseG = (v0.g + v1.g + v2.g) / 3;
   int baseB = (v0.b + v1.b + v2.b) / 3;
+  int baseA = (v0.a + v1.a + v2.a) / 3;
 
   float lightR = 0.0f;
   float lightG = 0.0f;
@@ -219,29 +219,30 @@ static void flatShadeMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, mat4s*
   uint8_t finalG = totalGreen > 255 ? 255 : (uint8_t)totalGreen;
   uint8_t finalB = totalBlue  > 255 ? 255 : (uint8_t)totalBlue;
 
-  RGBcolor color = (RGBcolor) {.r = finalR, .g = finalG, .b = finalB };
+  RGBAcolor color = (RGBAcolor) {.r = finalR, .g = finalG, .b = finalB, .a = baseA};
   COLORS[0]      = color;
   COLORS[1]      = color;
   COLORS[2]      = color;
 }
 
-static void unlitShadeMesh(const TerminalMesh* MESH, const TerminalTriangle* TRIANGLE, RGBcolor* COLORS)
+static void unlitShadeMesh(const TerminalMesh* MESH, const TerminalTriangle* TRIANGLE, RGBAcolor* COLORS)
 {
-  RGBcolor c0 = MESH->vertices[TRIANGLE->indices[0]].color;
-  RGBcolor c1 = MESH->vertices[TRIANGLE->indices[1]].color;
-  RGBcolor c2 = MESH->vertices[TRIANGLE->indices[2]].color;
+  RGBAcolor c0 = MESH->vertices[TRIANGLE->indices[0]].color;
+  RGBAcolor c1 = MESH->vertices[TRIANGLE->indices[1]].color;
+  RGBAcolor c2 = MESH->vertices[TRIANGLE->indices[2]].color;
 
   int finalR = (c0.r + c1.r + c2.r) / 3.0f;
   int finalG = (c0.g + c1.g + c2.g) / 3.0f;
   int finalB = (c0.b + c1.b + c2.b) / 3.0f;
+  int finalA = (c0.a + c1.a + c2.a) / 3.0f;
 
-  RGBcolor color = (RGBcolor) { .r = finalR, .g = finalG, .b = finalB };
+  RGBAcolor color = (RGBAcolor) { .r = finalR, .g = finalG, .b = finalB, .a = finalA };
   COLORS[0] = color;
   COLORS[1] = color;
   COLORS[2] = color;
 }
 
-static void smoothShadeMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, mat4s* modelMatrix, const TerminalTriangle* TRIANGLE, RGBcolor* COLORS)
+static void smoothShadeMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, mat4s* modelMatrix, const TerminalTriangle* TRIANGLE, RGBAcolor* COLORS)
 {
   uint16_t indices[3] = { TRIANGLE->indices[0], TRIANGLE->indices[1], TRIANGLE->indices[2] };
 
@@ -260,7 +261,7 @@ static void smoothShadeMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, mat4
     vec3s normal       = glms_mat3_mulv(normalMatrix, vert.normal);
     normal             = glms_vec3_normalize(normal);
 
-    RGBcolor baseColor = vert.color;
+    RGBAcolor baseColor = vert.color;
 
     float lightR = 0.0f;
     float lightG = 0.0f;
@@ -317,11 +318,12 @@ static void smoothShadeMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, mat4
     int totalGreen = (int)(baseColor.g * (lightG + ambG));
     int totalBlue  = (int)(baseColor.b * (lightB + ambB));
 
-    COLORS[v] = (RGBcolor)
+    COLORS[v] = (RGBAcolor)
       {
         .r = totalRed   > 255 ? 255 : (uint8_t)totalRed,
         .g = totalGreen > 255 ? 255 : (uint8_t)totalGreen,
-        .b = totalBlue  > 255 ? 255 : (uint8_t)totalBlue
+        .b = totalBlue  > 255 ? 255 : (uint8_t)totalBlue,
+        .a = baseColor.a
       };
   }
 }
@@ -367,7 +369,7 @@ JUST_API void frameDrawMesh(TerminalFrame* FRAME, const TerminalMesh* MESH, bool
     int32_t crossProduct = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
     if (crossProduct > 0) continue;
 
-    RGBcolor colors[3];
+    RGBAcolor colors[3];
     switch (SHADING)
     {
       case SHADING_UNLIT  : unlitShadeMesh(MESH, &(MESH->triangles[i]), colors);                        break;

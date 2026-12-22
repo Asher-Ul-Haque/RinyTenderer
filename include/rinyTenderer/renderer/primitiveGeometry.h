@@ -1,5 +1,6 @@
 #pragma once
 #include <rinyTenderer/renderer/frame.h>
+#include <stdint.h>
 
 /**
  * @brief : Draws a line in the buffer
@@ -12,8 +13,8 @@ JUST_API void frameLine(
     TerminalFrame*    FRAME, 
     FramePos          START_POS, 
     FramePos          END_POS, 
-    RGBcolor          START_COLOR,
-    RGBcolor          END_COLOR);
+    RGBAcolor         START_COLOR,
+    RGBAcolor         END_COLOR);
 
 /**
  * @brief : Draws a triangle in the buffer
@@ -28,14 +29,4 @@ JUST_API void frameTriangle(
     FramePos          POINT_A, 
     FramePos          POINT_B, 
     FramePos          POINT_C, 
-    RGBcolor          COLORS[3]);
-
-// - - - Color and light
-/**
- * @brief : Converts a char and rgb color to terminal color space 
- * @param R : Red
- * @param G : Green
- * @param B : Blue
- */
-JUST_API TerminalColor terminalColorFromRGB(uint8_t R, uint8_t G, uint8_t B);
-
+    RGBAcolor         COLORS[3]);

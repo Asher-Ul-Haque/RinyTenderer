@@ -1,8 +1,8 @@
-#include "rinyTenderer/_structs.h"
 #include <bits/time.h>
 #include <justLibrary.h>
 #include <rinyTenderer/window.h>
 #include <rinyTenderer/renderer/frame.h>
+#include <rinyTenderer/renderer/color.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -107,7 +107,7 @@ JUST_API void frameCreateAbsolute(TerminalFrame* FRAME, TerminalPos POSITION, Te
   cameraSetAspectRatio(&FRAME->camera, aspectRatio);
 
   // - - - initial ambience light
-  FRAME->ambientColor     = (RGBcolor) { 155.0f, 155.0f, 155.0f };
+  FRAME->ambientColor     = (RGBAcolor) { 155.0f, 155.0f, 155.0f, 255.0f };
   FRAME->ambientIntensity = 1.0f;
 
   // - - - initial clear
