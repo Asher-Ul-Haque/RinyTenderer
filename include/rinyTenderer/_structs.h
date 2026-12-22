@@ -15,10 +15,10 @@
 #define MAX_FRAME_LIGHTS 5
 
 /// @brief : Pass this for the frame to occupy all the window
-#define FULLSCREEN_FRAME_SIZE (TerminalPos) { .x = 0, .y = 0 }
+#define FULLSCREEN_FRAME_SIZE (TerminalSizeRel) { .x = 1.0f, .y = 1.0f }
 
 /// @brief : Pass this for the frame to be at the top left of the window 
-#define TOP_LEFT_FRAME_POS (TerminalPos) { .x = 0, .y = 0 } 
+#define TOP_LEFT_FRAME_POS (TerminalPosRel) { .x = 0, .y = 0 } 
 
 /// @brief : A cell stores at max 4 chars (helps with unicode) 
 #define CELL_SIZE_CHARS 4

@@ -10,7 +10,15 @@
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
+#include <time.h>
 
+#include <time.h>
+
+#define DELAY_15_FPS  nanosleep(&(const struct timespec){ .tv_sec = 0, .tv_nsec = 66666667L }, NULL)
+#define DELAY_30_FPS  nanosleep(&(const struct timespec){ .tv_sec = 0, .tv_nsec = 33333333L }, NULL)
+#define DELAY_60_FPS  nanosleep(&(const struct timespec){ .tv_sec = 0, .tv_nsec = 16666666L }, NULL)
+#define DELAY_120_FPS nanosleep(&(const struct timespec){ .tv_sec = 0, .tv_nsec =  8333333L }, NULL)
+#define DELAY_240_FPS nanosleep(&(const struct timespec){ .tv_sec = 0, .tv_nsec =  4166667L }, NULL)
 
 /// @brief : terminal pos is a 2d vector 
 typedef vec2s TerminalPos;

@@ -88,7 +88,7 @@ JUST_API bool tuiDrawButton(TerminalFrame* FRAME, const TuiButton BUTTON_DESC)
       .width    = availableWidth,
       .text     = BUTTON_DESC.text,
       .maxLen   = BUTTON_DESC.maxLen,
-      .fgColor  = BUTTON_DESC.accentColor,
+      .fgColor  = clicked ? BUTTON_DESC.fillColor : BUTTON_DESC.accentColor,
       .bgColor  = TERMINAL_COLOR_TRANSPARENT
     };
 

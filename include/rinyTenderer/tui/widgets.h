@@ -7,12 +7,12 @@
 /// @brief : What type of border
 typedef enum tuiBoxType
 {
-  TUI_BORDER_ROUNDED,    ///< Rounded borders 
-  TUI_BORDER_SHARP,      ///< Sharp borders
-  TUI_BORDER_HEAVY,      ///< Bold borders
-  TUI_BORDER_DOUBLE,     ///< Double border
-  TUI_BORDER_ASCII,      ///< ASCII only
-  TUI_BORDER_NONE        ///< Do not draw              
+  TUI_BORDER_ROUNDED = 0, ///< Rounded borders 
+  TUI_BORDER_SHARP   = 1, ///< Sharp borders
+  TUI_BORDER_HEAVY   = 2, ///< Bold borders
+  TUI_BORDER_DOUBLE  = 3, ///< Double border
+  TUI_BORDER_ASCII   = 4, ///< ASCII only
+  TUI_BORDER_NONE    = 5  ///< Do not draw
 } TuiBoxType;
 
 /// @brief : The orientation of the text
