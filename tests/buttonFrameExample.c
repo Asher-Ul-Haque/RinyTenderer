@@ -1,4 +1,3 @@
-#include "rinyTenderer/_structs.h"
 #include <rinyTenderer/window.h>
 #include <rinyTenderer/tui/tui.h>
 #include <rinyTenderer/renderer/frame.h>

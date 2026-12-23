@@ -71,36 +71,11 @@ JUST_API void tuiDrawBox(TerminalFrame* FRAME, const TuiBox BOX_DESC)
       break;
   }
 
-  // - - - Corners
-  frameSetChar(FRAME, BOX_DESC.topLeft, tl, BOX_DESC.color, TERMINAL_COLOR_TRANSPARENT);
-  frameSetChar(FRAME, BOX_DESC.bottomRight, br, BOX_DESC.color, TERMINAL_COLOR_TRANSPARENT);
-  frameSetChar(
-    FRAME, 
-    (FramePos)
-    {
-      .x = BOX_DESC.topLeft.x, 
-      .y = BOX_DESC.bottomRight.y, 
-      .z = (BOX_DESC.topLeft.z + BOX_DESC.bottomRight.z) / 2
-    }, 
-    bl, 
-    BOX_DESC.color, 
-    TERMINAL_COLOR_TRANSPARENT);
-  frameSetChar(
-    FRAME, 
-    (FramePos)
-    {
-      .x = BOX_DESC.bottomRight.x, 
-      .y = BOX_DESC.topLeft.y, 
-      .z = (BOX_DESC.topLeft.z + BOX_DESC.bottomRight.z) / 2
-    }, 
-    tr, 
-    BOX_DESC.color, 
-    TERMINAL_COLOR_TRANSPARENT);
-
   // - - - Horizontal Edges
   for (uint16_t x = BOX_DESC.topLeft.x + 1; x < BOX_DESC.bottomRight.x; ++x)
   {
-    float progress = (x - BOX_DESC.topLeft.x) / (BOX_DESC.bottomRight.x - BOX_DESC.topLeft.x);
+    float progress = (float)(x - BOX_DESC.topLeft.x) /
+                 (float)(BOX_DESC.bottomRight.x - BOX_DESC.topLeft.x);
     float z        = ((1 - progress) * BOX_DESC.topLeft.z) + (progress * BOX_DESC.bottomRight.z);
 
     frameSetChar(
@@ -156,6 +131,33 @@ JUST_API void tuiDrawBox(TerminalFrame* FRAME, const TuiBox BOX_DESC)
       BOX_DESC.color,
       TERMINAL_COLOR_TRANSPARENT);
   }
+
+  // - - - Corners
+  frameSetChar(FRAME, BOX_DESC.topLeft, tl, BOX_DESC.color, TERMINAL_COLOR_TRANSPARENT);
+  frameSetChar(FRAME, BOX_DESC.bottomRight, br, BOX_DESC.color, TERMINAL_COLOR_TRANSPARENT);
+  frameSetChar(
+    FRAME, 
+    (FramePos)
+    {
+      .x = BOX_DESC.topLeft.x, 
+      .y = BOX_DESC.bottomRight.y, 
+      .z = (BOX_DESC.topLeft.z + BOX_DESC.bottomRight.z) / 2
+    }, 
+    bl, 
+    BOX_DESC.color, 
+    TERMINAL_COLOR_TRANSPARENT);
+  frameSetChar(
+    FRAME, 
+    (FramePos)
+    {
+      .x = BOX_DESC.bottomRight.x, 
+      .y = BOX_DESC.topLeft.y, 
+      .z = (BOX_DESC.topLeft.z + BOX_DESC.bottomRight.z) / 2
+    }, 
+    tr, 
+    BOX_DESC.color, 
+    TERMINAL_COLOR_TRANSPARENT);
+
 }
 
 JUST_API void tuiDrawRect(TerminalFrame* FRAME, TuiRect RECT_DESC)

@@ -68,6 +68,7 @@ typedef struct tuiTextInput
   FramePos      bottomRight; ///< Bottom-right of the input field                           
   char*         buffer;      ///< Mutable string buffer to store input
   size_t        bufferSize;  ///< Maximum capacity of the buffer
+  size_t*       cursorPos;   ///< Where is the cursor in the buffer         
   uint16_t      width;       ///< Visible width of the input box in terminal cells
   TerminalColor fgColor;     ///< Text color
   TerminalColor bgColor;     ///< Background color of the input box

@@ -431,15 +431,28 @@ JUST_API void frameSetPixel(
   frameInternalSetCell(FRAME, x, cellY, targetChar, finalFg, finalBg);
 }
 
+static void flushScratch(char* scratch, int* offset, int* lastFg, int* lastBg)
+{
+  if (*offset > 0)
+  {
+    fwrite(scratch, 1, (size_t)(*offset), stdout);
+    fflush(stdout);
+    *offset = 0;
+    *lastFg = -1;
+    *lastBg = -2;
+  }
+}
+
 JUST_API void frameRender(TerminalFrame* FRAME)
 {
   JUST_ASSERT_DEBUG(FRAME != NULL);
   JUST_ASSERT_DEBUG(FRAME->backChars != NULL);
 
   static char scratch[UINT16_MAX];
-  int offset = 0;
-  int lastFg = -1;
-  int lastBg = -2;
+  const int   cap = (int)sizeof(scratch) - 64; // room for reset + safety margin
+  int         offset = 0;
+  int         lastFg = -1;
+  int         lastBg = -2;
 
   size_t width  = (size_t)FRAME->size.x;
   size_t height = (size_t)FRAME->size.y;
@@ -461,48 +474,52 @@ JUST_API void frameRender(TerminalFrame* FRAME)
       TerminalColor frontFg = FRAME->frontFg[index];
       TerminalColor frontBg = FRAME->frontBg[index];
 
-      // - - - Check if cell content or colors have changed
       bool charChanged = (memcmp(currChar, frontChar, CELL_SIZE_CHARS) != 0);
       bool fgChanged   = (currFg != frontFg);
       bool bgChanged   = (currBg != frontBg);
 
       if (charChanged || fgChanged || bgChanged)
       {
-        // - - - Move cursor to absolute terminal coordinate
+        if (offset >= cap)
+        {
+          int resetLen = snprintf(scratch + offset, sizeof(scratch) - (size_t)offset, "\033[0m");
+          if (resetLen > 0 && offset + resetLen < (int)sizeof(scratch)) offset += resetLen;
+          flushScratch(scratch, &offset, &lastFg, &lastBg);
+        }
+
         int termRow = frameScreenY + (int)y + 1;
         int termCol = frameScreenX + (int)x + 1;
-        offset += snprintf(scratch + offset, sizeof(scratch) - offset, "\033[%d;%dH", termRow, termCol);
+        int n = snprintf(scratch + offset, sizeof(scratch) - (size_t)offset, "\033[%d;%dH", termRow, termCol);
+        if (n < 0 || offset + n >= cap) { flushScratch(scratch, &offset, &lastFg, &lastBg); n = snprintf(scratch + offset, sizeof(scratch) - (size_t)offset, "\033[%d;%dH", termRow, termCol); }
+        if (n > 0) offset += n;
 
-        // - - - Update Foreground color
         if ((int)currFg != lastFg)
         {
-          offset += snprintf(scratch + offset, sizeof(scratch) - offset, "\033[38;5;%dm", (int)currFg);
+          n = snprintf(scratch + offset, sizeof(scratch) - (size_t)offset, "\033[38;5;%dm", (int)currFg);
+          if (n > 0 && offset + n < (int)sizeof(scratch)) offset += n;
           lastFg = (int)currFg;
         }
 
-        // - - - Update Background color
         if (currBg == TERMINAL_COLOR_TRANSPARENT)
         {
           if (lastBg != -1)
           {
-            offset += snprintf(scratch + offset, sizeof(scratch) - offset, "\033[49m");
+            n = snprintf(scratch + offset, sizeof(scratch) - (size_t)offset, "\033[49m");
+            if (n > 0 && offset + n < (int)sizeof(scratch)) offset += n;
             lastBg = -1;
           }
         }
-        else
+        else if ((int)currBg != lastBg)
         {
-          if ((int)currBg != lastBg)
-          {
-            offset += snprintf(scratch + offset, sizeof(scratch) - offset, "\033[48;5;%dm", (int)currBg);
-            lastBg = (int)currBg;
-          }
+          n = snprintf(scratch + offset, sizeof(scratch) - (size_t)offset, "\033[48;5;%dm", (int)currBg);
+          if (n > 0 && offset + n < (int)sizeof(scratch)) offset += n;
+          lastBg = (int)currBg;
         }
 
-        // - - - Print character
         const char* printChar = (currChar[0] != '\0') ? currChar : " ";
-        offset += snprintf(scratch + offset, sizeof(scratch) - offset, "%.4s", printChar);
+        n = snprintf(scratch + offset, sizeof(scratch) - (size_t)offset, "%.4s", printChar);
+        if (n > 0 && offset + n < (int)sizeof(scratch)) offset += n;
 
-        // - - - Sync front buffers
         memcpy(frontChar, currChar, CELL_SIZE_CHARS);
         FRAME->frontFg[index] = currFg;
         FRAME->frontBg[index] = currBg;
@@ -510,11 +527,10 @@ JUST_API void frameRender(TerminalFrame* FRAME)
     }
   }
 
-  // Reset formatting attributes and flush output in a single write call
   if (offset > 0)
   {
-      offset += snprintf(scratch + offset, sizeof(scratch) - offset, "\033[0m");
-      fwrite(scratch, 1, (size_t)offset, stdout);
-      fflush(stdout);
+    int n = snprintf(scratch + offset, sizeof(scratch) - (size_t)offset, "\033[0m");
+    if (n > 0 && offset + n < (int)sizeof(scratch)) offset += n;
+    flushScratch(scratch, &offset, &lastFg, &lastBg);
   }
 }

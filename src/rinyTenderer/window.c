@@ -79,7 +79,7 @@ JUST_API void terminalInit(void)
   terminalInputInit();
   terminalUpdateSize();
 
-  size_t mb_10 = 1024 * 1024 * 10;
+  size_t mb_10 = 1024 * 1024 * 100;
   justMemorySetLimit(mb_10, RINY_TENDERER_TAG);
   JUST_ASSERT_MESSAGE((tcgetattr(STDIN_FILENO, &ctx.origTermios) != -1), "[TERMINAL] : Failed to save original state");
   JUST_ASSERT_DEBUG(terminalEnableRawMode());
@@ -155,10 +155,73 @@ JUST_API void terminalPollInput(void)
         char modeChar;
         if (read(STDIN_FILENO, &modeChar, 1) != 1) continue;
 
+        if (modeChar >= '0' && modeChar <= '9')
+        {
+          int  params[4] = { modeChar - '0', 0, 0, 0 };
+          int  pCount    = 1;
+          char finalChar = '\0';
+
+          while (true)
+          {
+            char ch;
+            if (read(STDIN_FILENO, &ch, 1) != 1) break;
+            if (ch == ';')
+            {
+              if (pCount < 4) pCount++;
+            }
+            else if (ch >= '0' && ch <= '9')
+            {
+              params[pCount - 1] = params[pCount - 1] * 10 + (ch - '0');
+            }
+            else
+            {
+              finalChar = ch;
+              break;
+            }
+          }
+
+          int  mod   = (pCount >= 2) ? params[1] : 1;
+          bool shift = (mod == 2 || mod == 4 || mod == 6 || mod == 8);
+
+          if (finalChar == '~')
+          {
+            if      (params[0] == 3)                   justBitsetSet(&ctx.keys, KEY_DELETE);
+            else if (params[0] == 1 || params[0] == 7) justBitsetSet(&ctx.keys, KEY_HOME);
+            else if (params[0] == 4 || params[0] == 8) justBitsetSet(&ctx.keys, KEY_END);
+          }
+          else if (finalChar == 'A')
+          {
+            justBitsetSet(&ctx.keys, KEY_UP);
+          }
+          else if (finalChar == 'B')
+          {
+            justBitsetSet(&ctx.keys, KEY_DOWN);
+          }
+          else if (finalChar == 'C')
+          {
+            justBitsetSet(&ctx.keys, KEY_RIGHT);
+            if (shift) justBitsetSet(&ctx.keys, KEY_RIGHT_SHIFT);
+          }
+          else if (finalChar == 'D')
+          {
+            justBitsetSet(&ctx.keys, KEY_LEFT);
+            if (shift) justBitsetSet(&ctx.keys, KEY_LEFT_SHIFT);
+          }
+          else if (finalChar == 'H')
+          {
+            justBitsetSet(&ctx.keys, KEY_HOME);
+          }
+          else if (finalChar == 'F')
+          {
+            justBitsetSet(&ctx.keys, KEY_END);
+          }
+          continue;
+        }
+
         if (modeChar == '<')
         {
           // - - - Read SGR parameters: Cb;Cx;Cy[M|m]
-          int cb = 0, cx = 0, cy = 0;
+          int  cb = 0, cx = 0, cy = 0;
           char termType = '\0';
 
           char buf[32];
@@ -185,14 +248,14 @@ JUST_API void terminalPollInput(void)
 
             if ((cb & 0x40) != 0)
             {
-              if ((cb & 1) == 0) 
-              { 
-                ctx.scrollDelta = 1; 
-                justBitsetSet(&ctx.mouseButtons, MOUSE_BUTTON_SCROLL_UP); 
+              if ((cb & 1) == 0)
+              {
+                ctx.scrollDelta = 1;
+                justBitsetSet(&ctx.mouseButtons, MOUSE_BUTTON_SCROLL_UP);
               }
-              else 
-              { 
-                ctx.scrollDelta = -1; 
+              else
+              {
+                ctx.scrollDelta = -1;
                 justBitsetSet(&ctx.mouseButtons, MOUSE_BUTTON_SCROLL_DOWN);
               }
             }
@@ -212,7 +275,7 @@ JUST_API void terminalPollInput(void)
           continue;
         }
 
-        // - - - Arrow Key Parsing
+        // - - - Arrow / Home / End CSI Parsing
         KeyCode code = KEY_UNKNOWN;
         switch (modeChar)
         {
@@ -220,6 +283,8 @@ JUST_API void terminalPollInput(void)
           case 'B': code = KEY_DOWN;  break;
           case 'C': code = KEY_RIGHT; break;
           case 'D': code = KEY_LEFT;  break;
+          case 'H': code = KEY_HOME;  break;
+          case 'F': code = KEY_END;   break;
           default :                   break;
         }
         if (code != KEY_UNKNOWN) justBitsetSet(&ctx.keys, code);
@@ -236,12 +301,14 @@ JUST_API void terminalPollInput(void)
             case 'B': code = KEY_DOWN;  break;
             case 'C': code = KEY_RIGHT; break;
             case 'D': code = KEY_LEFT;  break;
+            case 'H': code = KEY_HOME;  break;
+            case 'F': code = KEY_END;   break;
             default :                   break;
           }
           if (code != KEY_UNKNOWN) justBitsetSet(&ctx.keys, code);
         }
       }
-      else 
+      else
       {
         justBitsetSet(&ctx.keys, KEY_ESCAPE);
       }
@@ -255,8 +322,8 @@ JUST_API void terminalPollInput(void)
     else if (c == ' ')                { code = KEY_SPACE; }
     else if (c >= 'a' && c <= 'z')    { code = KEY_A + (c - 'a'); }
     else if (c >= 'A' && c <= 'Z')    { code = KEY_A + (c - 'A'); }
-    else if (c >= '0' && c <= '9')    { code = KEY_A + (c - '0'); }
     else if (c == 'q' || c == 'Q')    { code = KEY_Q; }
+    else if (c >= '0' && c <= '9')    { code = KEY_0 + (c - '0'); }
 
     if (code > KEY_NONE && code < KEY_CODE_COUNT)
     {

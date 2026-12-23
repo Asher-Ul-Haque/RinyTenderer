@@ -2,6 +2,7 @@
 #include <rinyTenderer/tui/tui.h>
 #include <rinyTenderer/renderer/color.h>
 
+
 JUST_API void tuiDrawProgressBar(TerminalFrame* FRAME, TuiProgressBar PROG_BAR_DESC)
 {
   JUST_ASSERT_DEBUG(FRAME != NULL);
@@ -97,7 +98,7 @@ JUST_API void tuiDrawSlider(TerminalFrame* FRAME, const TuiSlider DESC)
 
   // - - - Compute dynamic bounding box
   float    trackLength   = (float)DESC.length;
-  FramePos bottomRight    =
+  FramePos bottomRight   =
     {
       .x = (DESC.orientation == TUI_HORIZONTAL) 
             ? topLeft.x + trackLength 
